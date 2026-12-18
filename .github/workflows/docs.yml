@@ -1,30 +1,39 @@
 name: Build & deploy docs
-
-on: [push]
-
+on:
+  push: null
 jobs:
   build-docs:
-    name: Build and deploy documentation
-    runs-on: ubuntu-latest
-    if: github.repository == 'StanfordVL/iGibson' && github.ref == 'refs/heads/master'
-
+    name: Build documentations
+    runs-on: ubuntu-24.04
     steps:
     - name: Checkout code
       uses: actions/checkout@v2
-    
     - name: Setup python
       uses: actions/setup-python@v2
       with:
-        python-version: "3.8"
+        python-version: '3.8'
         architecture: x64
-
     - name: Install dev requirements
       run: pip install -r requirements-dev.txt
-
     - name: Generate docs
       working-directory: ./docs
       run: make html
-
+    - name: Upload docs
+      uses: actions/upload-artifact@v4
+      with:
+        name: docs
+        path: ./docs/_build/html
+  deploy-docs:
+    name: Deploy prod documentation
+    needs: build-docs
+    runs-on: ubuntu-24.04
+    if: github.repository == 'StanfordVL/iGibson' && github.ref == 'refs/heads/master'
+    steps:
+    - name: Download artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: docs
+        path: ./docs/_build/html
     - name: Deploy to gh-pages
       uses: peaceiris/actions-gh-pages@v3
       with:
